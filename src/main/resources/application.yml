@@ -1,0 +1,35 @@
+server:
+  port: 8090              # cambia qui (o con --server.port=8091) se la porta è occupata
+  address: 127.0.0.1      # raggiungibile solo da questo computer
+
+spring:
+  datasource:
+    # il database nasce da solo al primo avvio con tutte le tabelle (Flyway): {data-dir}/repository.mv.db
+    url: jdbc:h2:file:${repository.data-dir}/repository;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password: ""
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none      # lo schema lo gestisce Flyway (db/migration), anche negli aggiornamenti futuri
+  flyway:
+    enabled: true
+  h2:
+    console:
+      enabled: ${H2_CONSOLE:true}   # attiva di default: http://localhost:<porta>/h2-console (solo da questo PC). Per spegnerla: variabile d'ambiente H2_CONSOLE=false
+      path: /h2-console
+
+repository:
+  data-dir: ${user.home}/.repository   # una cartella per utente: database e backup
+  open-browser: true                   # all'avvio apre il browser
+  auto-shutdown: true                  # si chiude da sola quando non resta nessuna scheda del browser aperta (false per disattivare, es. in sviluppo)
+  auto-shutdown-grace-seconds: 10      # attesa dopo l'ultima scheda chiusa (permette ricarica/riapertura immediata)
+  auto-shutdown-timeout-seconds: 600   # una scheda che non dà segnali per tanto tempo (browser in crash) si considera chiusa
+
+logging:
+  file:
+    name: ${repository.data-dir}/repository.log   # l'applicazione parte senza finestra: gli errori vanno letti qui
+  logback:
+    rollingpolicy:
+      max-file-size: 5MB
+      max-history: 5

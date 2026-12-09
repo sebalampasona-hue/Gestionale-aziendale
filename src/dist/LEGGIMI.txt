@@ -1,0 +1,73 @@
+REPOSITORY - installazione
+
+REQUISITI
+  Java 17 o superiore (https://adoptium.net).
+
+AVVIO
+  Windows : doppio clic su avvia-repository.bat
+  Linux/Mac: ./avvia-repository.sh
+  Il browser si apre su http://localhost:8090 (se la porta e' occupata, sulla prima libera: 8091...).
+  La finestra di avvio si chiude da sola quando l'applicazione e' pronta: Repository continua a girare in
+  background, senza finestra.
+
+CHIUSURA
+  Nell'applicazione: Home > "Chiudi l'applicazione" (le modifiche sono gia' salvate). E' l'uscita prevista.
+  Se chiudi l'ultima scheda del browser, l'applicazione si ferma comunque da sola dopo circa 10 secondi
+  (il browser chiede prima conferma). Per disattivarlo: repository.auto-shutdown=false (application.yml
+  o argomento --repository.auto-shutdown=false).
+  Oppure: chiudi-repository.bat (Linux/Mac: ./chiudi-repository.sh).
+  Se il computer si spegne o si riavvia, l'applicazione si chiude da sola: i dati restano nel database.
+
+DATI
+  Al primo avvio viene creato in automatico il database personale, con tutte le tabelle:
+    Windows : C:\Users\<utente>\.repository\repository.mv.db
+    Linux/Mac: ~/.repository/repository.mv.db
+  Ogni utente ha il proprio database; nulla è condiviso.
+  Copie di sicurezza automatiche in .repository\backup:
+    giornaliero-AAAAMMGG.zip   la prima copia di ogni giorno (ne restano 30)
+    ultimo.zip                 aggiornata ogni 6 ore
+    prima-import-...zip        fatta subito prima di sostituire tutti i dati con un import (ne restano 10)
+
+COLLEGAMENTO AL DATABASE
+  Il database e' H2 (versione 2.2.224) in un file locale: non c'e' un server a cui collegarsi.
+  Parametri per DBeaver, IntelliJ (Database), SQuirreL o altri strumenti:
+    Driver    : H2 in modalita' "Embedded" (file)
+    JDBC URL  : jdbc:h2:file:C:/Users/<utente>/.repository/repository
+                (Linux/Mac: jdbc:h2:file:/home/<utente>/.repository/repository)
+    Utente    : sa
+    Password  : (vuota)
+  Il file puo' essere aperto da un solo programma alla volta: prima di usare uno strumento esterno
+  chiudi Repository. Usa un driver H2 2.2.x: versioni diverse possono non leggere il file.
+  Per interrogare il database con l'applicazione aperta c'e' la console web di H2, sempre attiva
+  (raggiungibile solo da questo computer):
+    1) apri http://localhost:8090/h2-console  (usa la porta mostrata dal browser)
+    2) JDBC URL: jdbc:h2:file:C:/Users/<utente>/.repository/repository;DB_CLOSE_ON_EXIT=FALSE
+       Utente: sa   Password: vuota
+  Per spegnerla: variabile d'ambiente H2_CONSOLE=false prima dell'avvio.
+  Le tabelle (cliente, prodotto, query, legame...) sono descritte nel README del progetto.
+  Attenzione: modifiche fatte a mano alle tabelle possono essere sovrascritte dal salvataggio
+  dell'applicazione; per consultare va bene, per correggere i dati usa l'applicazione.
+
+HL7 STUDIO - XSLT 2.0
+  Il motore Saxon-HE 12 e' incluso: non serve installare nulla ne' avviare altri programmi.
+  I fogli con version="2.0" o superiore lo usano in automatico.
+
+LOG
+  Messaggi ed errori dell'applicazione: .repository\repository.log (ultimi 5 file da 5 MB).
+  Se l'avvio non riesce, guarda qui.
+
+AGGIORNAMENTI
+  Sostituisci repository.jar con la nuova versione: lo schema del database si aggiorna da solo, i dati restano.
+
+PORTA OCCUPATA / GIÀ IN ESECUZIONE
+  Se l'applicazione è già aperta, un nuovo avvio riapre solo il browser.
+  Se la porta 8090 è usata da un altro programma, viene scelta in automatico la prima libera (8091...).
+  Per forzarne una: java -jar repository.jar --server.port=8095
+
+SCAMBIO DATI TRA COLLEGHI
+  Impostazioni > Esporta backup JSON, poi Importa o Unisci JSON nell'altra installazione.
+
+BACKUP E RIPRISTINO
+  Il database è nella cartella .repository della tua home; i backup sono in .repository\backup (vedi sopra).
+  Per ripristinare: chiudi l'applicazione e sostituisci repository.mv.db con quello contenuto nello zip di backup scelto.
+  Conserva ogni tanto anche un Esporta backup JSON: è la copia più portabile.

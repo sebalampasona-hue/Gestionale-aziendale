@@ -1,0 +1,26 @@
+<assembly xmlns="http://maven.apache.org/ASSEMBLY/2.1.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/ASSEMBLY/2.1.0 https://maven.apache.org/xsd/assembly-2.1.0.xsd">
+  <id>pacchetto</id>
+  <formats><format>zip</format></formats>
+  <baseDirectory>Repository</baseDirectory>
+  <fileSets>
+    <fileSet>
+      <directory>src/dist</directory>
+      <outputDirectory>/</outputDirectory>
+      <excludes><exclude>**/*.sh</exclude></excludes>
+    </fileSet>
+    <fileSet>
+      <directory>src/dist</directory>
+      <outputDirectory>/</outputDirectory>
+      <includes><include>**/*.sh</include></includes>
+      <fileMode>0755</fileMode>
+      <lineEnding>unix</lineEnding>
+    </fileSet>
+    <fileSet>
+      <directory>${project.build.directory}</directory>
+      <outputDirectory>/</outputDirectory>
+      <includes><include>repository.jar</include></includes>
+    </fileSet>
+  </fileSets>
+</assembly>
