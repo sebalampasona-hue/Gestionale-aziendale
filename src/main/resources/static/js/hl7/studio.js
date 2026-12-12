@@ -203,10 +203,47 @@ function h7OutHtml(){
     : `<pre class="h7pre" id="h7res">${esc(h.tab === 'out' ? h.out : h.tab === 'xml' ? h.xml : (h.er7 === null ? 'Disponibile quando il risultato ha radice <HL7Message>.' : h.er7))}</pre>`;
   return `<div class="bar" style="margin:0 0 8px">${tabs.map(([k, l]) => `<button class="sm ${h.tab === k ? 'pri' : ''}" data-act="h7tab" data-t="${k}">${l}</button>`).join('')}<span class="sp"></span><button class="sm" data-act="h7copy">Copia</button><button class="sm" data-act="h7dl" title="Scarica il contenuto della scheda come file">⬇ Scarica</button></div>${body}`;
 }
+/* ---- v1.21: convertitore pipe ⇄ XML, separato dal transformer XSLT ---- */
+const H7_SEPS = [['cr', 'CR (standard HL7)', '\r'], ['crlf', 'CR+LF (Windows)', '\r\n'], ['lf', 'LF', '\n']];
+const h7Sep = () => (H7_SEPS.find(x => x[0] === h7State().csep) || H7_SEPS[0])[2];
+/* XML indentato: un elemento per riga; gli elementi con solo testo restano su una riga */
+function h7PrettyXml(src){
+  const doc = h7Parse(String(src).replace(/^\uFEFF/, '').trim(), 'Il testo nel riquadro XML'), ser = new XMLSerializer();
+  const attrs = n => [...n.attributes].map(a => ` ${a.name}="${xmlEsc(a.value).replace(/"/g, '&quot;')}"`).join('');
+  const walk = (n, ind) => {
+    if(n.nodeType === 3) return n.data.trim() ? ind + xmlEsc(n.data.trim()) : '';
+    if(n.nodeType !== 1) return ind + ser.serializeToString(n);
+    const kids = [...n.childNodes], els = kids.filter(k => k.nodeType === 1), txt = kids.filter(k => k.nodeType === 3 && k.data.trim());
+    if(!kids.length) return `${ind}<${n.nodeName}${attrs(n)}/>`;
+    if(!els.length && kids.every(k => k.nodeType === 3 || k.nodeType === 4)) return ind + ser.serializeToString(n);
+    if(txt.length) return ind + ser.serializeToString(n);          // contenuto misto: lasciato com'è
+    return `${ind}<${n.nodeName}${attrs(n)}>\n` + kids.map(k => walk(k, ind + '  ')).filter(Boolean).join('\n') + `\n${ind}</${n.nodeName}>`;
+  };
+  const decl = /^\s*<\?xml[^>]*\?>/.exec(src);
+  return (decl ? decl[0].trim() + '\n' : '') + [...doc.childNodes].map(k => walk(k, '')).filter(Boolean).join('\n');
+}
+function h7ConvHtml(){
+  const h = h7State(), side = (v, lbl, id, val, ph) => `<div><div class="bar" style="margin:0 0 6px"><b>${lbl}</b><span class="sp"></span><button class="sm" data-act="h7cload" data-v="${v}" title="Apri un file dal computer">📂 Apri file</button><button class="sm" data-act="h7ccopy" data-v="${v}">Copia</button><button class="sm" data-act="h7cdl" data-v="${v}">⬇ Scarica</button><button class="sm" data-act="h7cclear" data-v="${v}">Svuota</button></div>
+    <textarea id="${id}" class="code" spellcheck="false" wrap="off" placeholder="${esc(ph)}" aria-label="${esc(lbl)}">${esc(val)}</textarea></div>`;
+  return `<div class="card"><p class="muted" style="margin:0 0 10px">Converte un messaggio HL7 v2 dal formato pipe (ER7) all'XML nello stile Mirth Connect (<code>HL7Message/PID/PID.5/PID.5.1</code>) e viceversa. È indipendente dal transformer: non servono motore XSLT né foglio di stile. Ctrl+Invio converte il riquadro in cui si trova il cursore.</p>
+  <div class="h7cgrid">${side('p', 'HL7 v2 (pipe)', 'h7cp', h.cp || '', 'MSH|^~\\&|…')}
+    <div class="h7cmid"><button class="pri" data-act="h7c2x" title="Converte il pipe a sinistra in XML">Pipe → XML ▶</button><button class="pri" data-act="h7c2p" title="Converte l'XML a destra in pipe">◀ XML → Pipe</button><button data-act="h7csample">Esempio</button></div>
+    ${side('x', 'XML (stile Mirth)', 'h7cx', h.cx || '', '<HL7Message>…</HL7Message>')}</div>
+  <div class="row" style="margin:10px 0 0;align-items:center"><label class="chk" style="flex:0 0 auto;white-space:nowrap"><input type="checkbox" id="h7cind" ${h.cind === false ? '' : 'checked'}> XML indentato (un elemento per riga)</label>
+    <label class="chk" style="flex:0 0 auto;white-space:nowrap">Fine segmento del pipe (copia/download) <select id="h7csep" style="width:auto">${H7_SEPS.map(([k, l]) => `<option value="${k}" ${(h.csep || 'cr') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    <span class="sp"></span><button style="flex:0 0 auto" data-act="h7cuse" data-v="p" title="Porta il pipe nel messaggio di prova del transformer">Usa il pipe nel transformer</button><button style="flex:0 0 auto" data-act="h7cuse" data-v="x" title="Porta l'XML nel messaggio di prova del transformer">Usa l'XML nel transformer</button></div>
+  <div id="h7cstat" class="${h.cok === false ? 'h7err' : 'muted'}" role="status" style="margin-top:8px">${esc(h.cstat || '')}</div></div>`;
+}
+function h7CStatus(msg, ok){ const h = h7State(); h.cstat = msg; h.cok = ok; const s = $('#h7cstat'); if(s){ s.textContent = msg; s.className = ok ? 'muted' : 'h7err'; } }
+function h7ModesHtml(){
+  const m = h7State().mode === 'conv' ? 'conv' : 'xslt', b = (k, l) => `<button role="tab" aria-selected="${m === k}" class="${m === k ? 'pri' : ''}" data-act="h7mode" data-v="${k}">${l}</button>`;
+  return `<div class="h7modes" role="tablist" aria-label="Strumenti di HL7 Studio">${b('xslt', '🔁 Transformer XSLT')}${b('conv', '⇄ Convertitore pipe ⇄ XML')}</div>`;
+}
 function viewHl7(){
+  if(h7State().mode === 'conv') return `<h2>HL7 Transformation Studio</h2>${h7ModesHtml()}${h7ConvHtml()}`;
   const h = h7State(), list = state.repo.stili.filter(o => o.tipo !== 'CSS').sort((a, b) => a.titolo.localeCompare(b.titolo));
   const src = state.repo.stili.find(o => o.id === h.srcId), own = h7CanUpdate(src), last = src && svLatest(src);
-  return `<h2>HL7 Transformation Studio</h2>
+  return `<h2>HL7 Transformation Studio</h2>${h7ModesHtml()}
   <div id="h7engine">${h7EngineBox()}</div>
   <div class="card"><div class="row" style="margin:0">
     <select data-h7="open"><option value="">Apri un foglio di stile…</option>${list.map(o => `<option value="${o.id}" ${o.id === h.srcId ? 'selected' : ''}>${esc(o.titolo)}${o.autore === H7_AUT ? ' · ' + H7_AUT : ''}</option>`).join('')}</select>

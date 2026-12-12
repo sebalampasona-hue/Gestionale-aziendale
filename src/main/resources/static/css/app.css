@@ -216,3 +216,28 @@ button.h7f:hover{background:var(--bg)}
 .mgt{overflow-x:auto}.mgt tbody tr{cursor:auto}
 textarea.code{font:13px/1.5 ui-monospace,Consolas,monospace;white-space:pre;overflow:auto;tab-size:2}
 td textarea.code,.card textarea.code{border-color:var(--bd);background:var(--card)}
+/* v1.21: barra laterale richiudibile (solo icone) */
+#app{transition:grid-template-columns .15s}
+.navhead{display:flex;align-items:center;gap:6px;margin:0 0 14px}
+.navhead h1{flex:1;margin:0 0 0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav button.navtog{flex:0 0 auto;width:28px;height:28px;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid var(--bd);border-radius:6px;color:var(--mut);font-size:16px;line-height:1}
+nav button.navtog:hover{color:var(--pri);border-color:var(--pri)}
+#app.navmin{grid-template-columns:58px 1fr}
+#app.navmin nav{padding:12px 6px}
+#app.navmin .navhead{justify-content:center}
+#app.navmin .navhead h1,#app.navmin .navtools,#app.navmin .navchev,#app.navmin nav button > span:not(.navico){display:none}
+#app.navmin nav button.navi,#app.navmin nav button.navgrp{justify-content:center;padding:8px 0;gap:0}
+#app.navmin .navsec button.navi{padding-left:0}
+#app.navmin nav button.navgrp{border-top:1px solid var(--bd);border-radius:0;margin:8px 0 2px}
+#app.navmin.home{grid-template-columns:1fr}
+@media (max-width:760px){#app.navmin{grid-template-columns:1fr}#app.navmin nav .navsec,#app.navmin nav .navgrp,#app.navmin nav .navfoot,#app.navmin nav > button.navi{display:none}#app.navmin .navhead{width:100%;justify-content:flex-start}#app.navmin .navhead h1{display:block}}
+/* v1.21: HL7 Studio, convertitore pipe ⇄ XML */
+.h7modes{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}
+.h7cgrid{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:stretch}
+.h7cgrid textarea{width:100%;min-height:420px;white-space:pre;font:12px/1.5 ui-monospace,Consolas,monospace;box-sizing:border-box}
+.h7cmid{display:flex;flex-direction:column;justify-content:center;gap:8px}
+.h7cmid button{white-space:nowrap}
+@media (max-width:1100px){.h7cgrid{grid-template-columns:minmax(0,1fr)}.h7cmid{flex-direction:row;justify-content:center}}
+/* v1.21: Export canali Mirth */
+.mirth-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:6px 14px;margin:8px 0 0}
+.mirth-meta div{font-size:13px}.mirth-meta b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);font-weight:600}

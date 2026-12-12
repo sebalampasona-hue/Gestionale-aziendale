@@ -91,9 +91,45 @@ async function h7SetAct(a, ds){
 }
 
 function h7Refresh(){ if(ui.view === 'hl7') render(); }
+/* v1.21: convertitore — to = 'x' (pipe → XML) oppure 'p' (XML → pipe) */
+function h7ConvTo(to){
+  const h = h7State();
+  try{
+    if(to === 'x'){
+      const src = (h.cp || '').replace(/^\uFEFF/, '').trim(); if(!src) throw new Error('Il riquadro pipe è vuoto');
+      if(src.startsWith('<')) throw new Error('Il riquadro pipe contiene XML: incollalo nel riquadro di destra');
+      const x = er7ToXml(src); h.cx = h.cind === false ? x : h7PrettyXml(x);
+      h7CStatus('Convertito in XML: ' + (x.match(/^  <[A-Z0-9]{3}>/gm) || []).length + ' segmenti.', true);
+    } else {
+      const src = (h.cx || '').replace(/^\uFEFF/, '').trim(); if(!src) throw new Error('Il riquadro XML è vuoto');
+      const p = xmlToEr7(h7Parse(src, 'Il testo nel riquadro XML'));
+      if(p === null) throw new Error('Si convertono in pipe solo gli XML con radice <HL7Message> (stile Mirth)');
+      h.cp = p; h7CStatus('Convertito in pipe: ' + p.split('\n').length + ' segmenti.', true);
+    }
+  }catch(e){ h7CStatus(e.message, false); return; }
+  const a = $('#h7cp'), b = $('#h7cx'); if(a) a.value = h.cp || ''; if(b) b.value = h.cx || '';
+}
+/* testo da copiare o scaricare: il pipe usa il fine segmento scelto */
+function h7ConvText(v){ const h = h7State(); return v === 'p' ? (h.cp || '').replace(/\r\n|\r|\n/g, '\n').trim().split('\n').join(h7Sep()) : (h.cx || ''); }
 function h7Act(a, ds){
   const h = h7State();
   switch(a){
+    case 'h7mode': h.mode = ds.v === 'conv' ? 'conv' : 'xslt'; render(); break;
+    case 'h7c2x': h7ConvTo('x'); break;
+    case 'h7c2p': h7ConvTo('p'); break;
+    case 'h7csample': h.cp = H7_SAMPLE; h.cx = ''; render(); h7ConvTo('x'); break;
+    case 'h7cclear': h[ds.v === 'p' ? 'cp' : 'cx'] = ''; h7CStatus('', true); render(); break;
+    case 'h7ccopy': { const t = h7ConvText(ds.v); if(!t){ toast('Niente da copiare'); return; } navigator.clipboard.writeText(t).then(() => toast('Copiato'), () => toast('Copia non consentita dal browser')); break; }
+    case 'h7cdl': { const t = h7ConvText(ds.v); if(!t){ toast('Niente da scaricare'); return; } h7Download(ds.v === 'p' ? 'messaggio.hl7' : 'messaggio.xml', t); break; }
+    case 'h7cload': {
+      const i = document.createElement('input'); i.type = 'file'; i.accept = ds.v === 'p' ? '.hl7,.er7,.txt,text/plain' : '.xml,text/xml,application/xml';
+      i.onchange = () => { const f = i.files[0]; if(!f) return; f.text().then(t => { h[ds.v === 'p' ? 'cp' : 'cx'] = t.replace(/^\uFEFF/, ''); h7CStatus('Caricato ' + f.name, true); render(); }, () => toast('Impossibile leggere il file')); };
+      i.click(); break;
+    }
+    case 'h7cuse': {
+      const t = (ds.v === 'p' ? h.cp : h.cx) || ''; if(!t.trim()){ toast('Il riquadro è vuoto'); return; }
+      h.msg = t.replace(/\r\n|\r/g, '\n').trim(); h.out = ''; h.er7 = null; h.mode = 'xslt'; render(); window.scrollTo(0, 0); toast('Messaggio di prova aggiornato'); break;
+    }
     case 'h7run': h7Run(); break;
     case 'h7check': h7Check(); break;
     case 'h7xpath': h7XPath(); break;
@@ -140,6 +176,7 @@ function h7Act(a, ds){
 function h7After(){
   if(ui.view !== 'hl7') return;
   if(!h7After.tried){ h7After.tried = true; if(h7Sel === 'cdn' && !h7HasPoly()) h7LoadEngine(H7_CDN); if(h7Sel === 'saxon') h7Ping(); }
+  if(h7State().mode === 'conv') return;          // il convertitore non usa l'editor XSLT
   const ta = $('#h7xsl');
   ta.addEventListener('scroll', h7Scroll);
   ta.addEventListener('keydown', e => {
@@ -164,6 +201,10 @@ document.addEventListener('input', e => {
   if(ui.view !== 'hl7') return; const t = e.target, h = h7State();
   if(t.id === 'h7xsl'){ h.xsl = t.value; h.dirty = true; $('#h7sug').hidden = true; h7Paint(); }
   if(t.id === 'h7msg'){ h.msg = t.value; h.out = ''; h.er7 = null; { const b = $('#h7fmt'); if(b) b.innerHTML = h7FmtBadge(); } clearTimeout(h7T); h7T = setTimeout(() => { if($('#h7tree')){ $('#h7tree').innerHTML = h7Tree(); $('#h7out').innerHTML = h7OutHtml(); } const e = $('#h7finds'); if(e && h.qa) e.innerHTML = h7FindRes(); }, 300); }
+  if(t.id === 'h7cp') h.cp = t.value;
+  if(t.id === 'h7cx') h.cx = t.value;
+  if(t.id === 'h7cind'){ h.cind = t.checked; if(h.cx && h7Fmt(h.cx) === 'xml'){ try{ h.cx = t.checked ? h7PrettyXml(h.cx) : h7PrettyXml(h.cx).replace(/>\s*\n\s*</g, '><'); $('#h7cx').value = h.cx; }catch(e){} } }
+  if(t.id === 'h7csep') h.csep = t.value;
   if(t.id === 'h7xp') h.xpath = t.value;
   if(t.id === 'h7tit') h.titolo = t.value;
   if(t.id === 'h7des') h.descr = t.value;
@@ -190,6 +231,11 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('keydown', e => {
   if(ui.view !== 'hl7' || !e.ctrlKey) return;
+  if(h7State().mode === 'conv'){
+    if(e.key === 'Enter'){ e.preventDefault(); const id = document.activeElement && document.activeElement.id; h7ConvTo(id === 'h7cx' ? 'p' : 'x'); }
+    if(e.key === 's') e.preventDefault();
+    return;
+  }
   if(e.key === 'Enter'){ e.preventDefault(); h7Run(); }
   if(e.key === 's'){ e.preventDefault(); h7Save('upd'); }
 });

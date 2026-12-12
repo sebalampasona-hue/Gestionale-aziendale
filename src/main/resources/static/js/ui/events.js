@@ -11,6 +11,7 @@ function act(a, ds, el){
   if(/^tf[a-z]+$/.test(a)){ tfAct(a, ds); return; }
   if(/^gl[a-z]+$/.test(a)){ glAct(a, ds, el); return; }
   if(a.startsWith('h7')){ h7Act(a, ds); return; }
+  if(a.startsWith('mirth')){ mirthAct(a, ds); return; }
   if(/^sv(new|load|def|del|diff)$/.test(a)){ svAct(a, ds); return; }
   if(a === 'mgall' || a === 'mgdl' || a === 'mgapply'){ mgAct(a, ds); return; }
   switch(a){
@@ -125,6 +126,7 @@ function act(a, ds, el){
     case 'theme': toggleTheme(); break;
     case 'mandl': manDownload(); break;
     case 'navgrp': { if(!navClosed.delete(ds.g)) navClosed.add(ds.g); saveNav(); renderNav(); const h = $(`#nav [data-g="${ds.g}"]`); if(h) h.focus(); break; }
+    case 'navmin': toggleNavMin(); { const t = $('#nav .navtog'); if(t) t.focus(); } break;
     case 'navall': navClosed = new Set(ds.v === '1' ? [] : NAV_GROUPS.map(g => g.id)); saveNav(); renderNav(); break;
     case 'hsearch': { const i = $('#hsearch'); ui.filters.text = i ? i.value : ''; ui.view = 'query'; render(); break; }
     case 'actmore': ui.actN += 10; render(); break;
@@ -349,6 +351,8 @@ document.addEventListener('keydown', e => {
   if(e.key === 'Escape' && ui.cenModal){ e.preventDefault(); cenClose(); return; }
   if(e.key === 'Escape' && ui.intModal){ e.preventDefault(); closeIntModal(); return; }
   if(e.key === 'Enter' && e.target && e.target.id === 'hsearch'){ e.preventDefault(); act('hsearch', {}); return; }
+  // v1.21: Ctrl+\ apre/richiude la barra laterale
+  if(e.ctrlKey && !e.altKey && (e.key === '\\' || e.code === 'Backslash') && ui.view !== 'home'){ e.preventDefault(); toggleNavMin(); return; }
   // Ctrl+Shift+T: Toggle tema
   if(e.ctrlKey && e.shiftKey && e.key === 'T'){
     e.preventDefault();

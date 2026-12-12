@@ -1,6 +1,12 @@
 'use strict';
 /* ---- Registro modifiche del repository (aggiornare a ogni modifica, più recente in alto) ---- */
 const CHANGELOG = [
+  {v:'1.21.0', data:'10/12/2026', titolo:'Convertitore HL7, barra laterale richiudibile, export canali Mirth', voci:[
+    'HL7 Studio: nuova scheda «⇄ Convertitore pipe ⇄ XML», separata dal transformer XSLT: due riquadri (pipe e XML stile Mirth) con conversione nei due sensi, apertura da file, copia, download, XML indentato e scelta del fine segmento (CR, CR+LF, LF)',
+    'HL7 Studio: «Usa il pipe / l\'XML nel transformer» porta il testo convertito nel messaggio di prova',
+    'Barra laterale richiudibile con il pulsante «« / »» in alto o con Ctrl+\\: chiusa mostra solo le icone (con il nome al passaggio del mouse). La scelta resta salvata nel browser',
+    'Repository integrazioni: nuova sezione «Export canali Mirth». Si importa il file XML esportato da Mirth Connect, che viene conservato intatto e si riscarica con «⬇ XML» per reimportarlo; ID canale, versione, revisione, sorgente e destinazioni sono letti dall\'XML. Associazioni a middleware, clienti e versioni come per i Canali'
+  ]},
   {v:'1.20.1', data:'07/12/2026', titolo:'Chiusura automatica con il browser', voci:[
     'Se si chiude l\'ultima scheda del browser, l\'applicazione si ferma da sola dopo circa 10 secondi: il processo Java non resta più attivo. Ricaricare la pagina non spegne nulla',
     'Ogni scheda segnala di essere aperta ogni 15 secondi; se il browser va in crash senza salutare, la scheda si considera chiusa dopo 10 minuti senza segnali',

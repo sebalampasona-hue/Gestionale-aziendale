@@ -8,7 +8,7 @@ const ORIGINI = [['','Non specificata'],['autore','Prodotta dall\'Author'],['wor
 const origLbl = k => (ORIGINI.find(x => x[0] === (k || '')) || ['', ''])[1];
 // MODIFICA #14: Colori disponibili per etichette
 const TAG_COLORS = ['red','orange','yellow','green','blue','purple','pink','gray'];
-const REPO_KEYS = ['procdb','funcdb','trigdb','stili','js','job','analisi','canali'];
+const REPO_KEYS = ['procdb','funcdb','trigdb','stili','js','job','analisi','canali','mirth'];
 const ND = () => ({id:'nd', nome:'Modulo non definito', descrizione:'Prodotti da assegnare al modulo corretto', phaseOut:false, sistema:true});
 
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);

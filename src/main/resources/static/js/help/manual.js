@@ -46,7 +46,8 @@ ${MAN_UL([
 '<b>Associazioni</b>: prodotti (per Fogli di stile e Canali: middleware), clienti e versioni; scegli, spunta e premi «Applica».',
 '<b>Analisi codice</b>: un solo prodotto, cliente e versione; stato (' + STATI_BUG.join(', ') + '), gravità (' + GRAV.join(', ') + ') e collegamenti ad altri oggetti o query.',
 '<b>Versioni dei fogli di stile</b>: come per le query, «Salva (aggiorna v…)» o «Salva come nuova versione», note e versioni middleware per versione, storico con «Carica», «Diff», «Elimina» e versione predefinita.',
-'<b>Autore</b>: i fogli salvati da HL7 Studio mostrano il badge; si toglie se ne modifichi il codice a mano.'])}`],
+'<b>Autore</b>: i fogli salvati da HL7 Studio mostrano il badge; si toglie se ne modifichi il codice a mano.',
+'<b>Export canali Mirth</b>: in Mirth Connect esporta il canale (Channels › Export Channel) e importa il file XML con «📂 Importa XML…» dall\'elenco o «📂 Importa file XML…» dalla scheda. L\'XML è conservato così com\'è; ID canale, versione di Mirth, revisione, connettore sorgente e destinazioni vengono letti dall\'XML. «⬇ XML» (elenco) o «⬇ Scarica XML» (scheda) riscarica il file, da reimportare in Mirth con Channels › Import Channel. Se importi dall\'elenco un canale già presente (stesso ID) puoi aggiornarlo invece di crearne uno nuovo.'])}`],
 ['glossario', 'Glossario colonne', () => `<p>Catalogo del significato funzionale delle colonne, in «Repository DB → Glossario colonne».</p>${MAN_UL([
 '<b>Glossario</b>: per ogni colonna il significato funzionale; la tabella è facoltativa (senza tabella la voce vale ovunque, con la tabella ha la precedenza). I campi si modificano direttamente. «Importa un elenco da testo» accetta righe <code>COLONNA;significato</code> o <code>TABELLA.COLONNA;significato</code>.',
 '<b>Da censire</b>: colonne presenti nei risultati delle query ma senza significato, dalle più usate; scrivi il significato e premi «Aggiungi».',
@@ -61,6 +62,7 @@ ${MAN_UL([
 '<b>Duplica</b> crea un nuovo rapporto con gli stessi test e gli esiti azzerati. Ctrl+S salva.'])}`],
 ['proc', 'Procedure', () => `<p>Procedure operative con titolo, descrizione breve, passi e note. Si associano a prodotti e clienti e si collegano alle query; nella scheda query compaiono le procedure collegate. La ricerca copre titolo, descrizione, passi e note.</p>`],
 ['hl7', 'HL7 Transformation Studio', () => `<h3>Motore XSLT</h3><p>Il motore si sceglie dal menu «Motore» e si può cambiare in ogni momento.</p>${MAN_UL(['<b>XSLT 2.0 — Saxon HE (integrato)</b>: è il motore predefinito ed è incluso nell\'applicazione, senza installazioni né codici di accesso. I fogli con version="2.0" o superiore lo usano in automatico anche se hai scelto un altro motore. I dati restano sul PC.', '<b>XSLT 1.0 — xslt-polyfill</b> da cdnjs (serve Internet) o da file locale: componente di terzi, da verificare nel tuo ambiente.', '<b>Motore del browser</b>: elencato solo se il browser lo include ancora.'])}
+<h3>Convertitore pipe ⇄ XML</h3><p>La scheda «⇄ Convertitore pipe ⇄ XML», in alto, è separata dal transformer: converte un messaggio HL7 v2 dal pipe all'XML stile Mirth e viceversa senza motore XSLT. Ogni riquadro si può aprire da file, copiare, scaricare e svuotare; si sceglie se indentare l'XML e quale fine segmento usare nel pipe copiato o scaricato (CR è lo standard HL7). «Usa … nel transformer» porta il testo nel messaggio di prova. Ctrl+Invio converte il riquadro in cui si trova il cursore.</p>
 <h3>Uso</h3><ol><li>Incolla il messaggio HL7 v2 (pipe) o XML, oppure usa «Esempio».</li><li>Apri un foglio di stile, scegli un modello (${H7_TPL.map(t => t[1]).join('; ')}) o scrivi nell'editor.</li><li>Inserisci frammenti (${H7_SNIP.map(t => t[1]).join('; ')}) o fai clic su un campo dell'albero per inserirne la lettura nel punto del cursore.</li><li>«Controlla» verifica che l'XML sia ben formato; «Esegui» trasforma.</li><li>Guarda le schede «Risultato», «HL7 (pipe)», «Anteprima HTML», «XML in ingresso»; «Copia» copia il contenuto.</li></ol>
 <p>Il messaggio diventa XML nello stile Mirth, ad esempio <code>/HL7Message/PID/PID.5/PID.5.1</code>. In «XPath» puoi provare un'espressione, relativa a <code>HL7Message</code>.</p>
 <h3>Salvataggio</h3>${MAN_UL(['Il salvataggio finisce nei <b>Fogli di stile</b> con autore «HL7 Studio».', 'Si può salvare una nuova versione del foglio aperto o un nuovo foglio con le stesse associazioni.', '«Aggiorna» è disponibile solo sull\'ultima versione se è di HL7 Studio: le altre non vengono sovrascritte.', 'Il messaggio nel riquadro non viene salvato, a meno che tu non lo aggiunga al set di prova del foglio. Non scrivere dati di pazienti reali nell\'XSLT né nei messaggi di prova.'])}
@@ -94,6 +96,8 @@ ${MAN_UL([
 [K('Ctrl+N') + ' *', 'Elenco query, procedure o oggetti del repository', 'Nuovo elemento'],
 [K('Ctrl+F'), 'Elenco query', 'Vai alla ricerca'],
 [K('Ctrl+Shift+T') + ' *', 'Ovunque', 'Cambia tema'],
+[K('Ctrl+\\'), 'Ovunque tranne la Home', 'Richiude o riapre la barra laterale (resta visibile solo con le icone)'],
+[K('Ctrl+Invio'), 'Convertitore di HL7 Studio', 'Converte il riquadro in cui si trova il cursore'],
 [K('Esc'), 'Analisi intSQL aperta', 'Chiude il pop-up'],
 [K('Esc'), 'Scheda query, procedura o oggetto', 'Torna all\'elenco, con richiesta di conferma'],
 [K('Esc'), 'Editor di HL7 Studio', 'Chiude i suggerimenti'],

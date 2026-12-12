@@ -20,6 +20,11 @@ const REPO = {
     fields: [['tipo', 'Tipo', 'sel', ['XSL / XSLT', 'CSS', 'Altro']], ['uso', 'Dove è usato', 'text', null, 'es. trasformazione messaggio, stampa referto']], cols: ['tipo', 'uso']},
   canali: {lbl: 'Canali', ico: '🔌', nav: 'canali', owner: 'mw', nuova: 'Nuovo canale', code: 'Script / trasformazione del canale',
     fields: [['direzione', 'Direzione', 'sel', ['Entrata', 'Uscita', 'Bidirezionale']], ['stato', 'Stato', 'sel', ['Attivo', 'Disattivo', 'In sviluppo']], ['sorgente', 'Sorgente', 'text'], ['destinazione', 'Destinazione', 'text']], cols: ['direzione', 'stato', 'sorgente', 'destinazione']},
+  // v1.21: export XML dei canali Mirth Connect, conservato così com'è e riscaricabile per reimportarlo in Mirth (js/repo/mirth.js)
+  mirth: {lbl: 'Export canali Mirth', ico: '📤', nav: 'mirth', owner: 'mw', nuova: 'Nuovo export di canale', code: 'XML dell\'export del canale (Mirth Connect)',
+    fields: [['channelId', 'ID canale Mirth (dall\'XML)', 'text', null, 'letto dall\'XML', 0, true], ['versioneMirth', 'Versione Mirth dell\'export (dall\'XML)', 'text', null, 'letta dall\'XML', 0, true], ['revisione', 'Revisione del canale (dall\'XML)', 'text', null, 'letta dall\'XML', 0, true],
+      ['sorgente', 'Connettore sorgente (dall\'XML)', 'text', null, 'letto dall\'XML', 0, true], ['destinazioni', 'Connettori di destinazione (dall\'XML)', 'text', null, 'letti dall\'XML', 0, true], ['stato', 'Stato', 'sel', ['Attivo', 'Disattivo', 'In sviluppo']],
+      ['nomeFile', 'Nome file', 'text', null, 'nome del file XML scaricato']], cols: ['versioneMirth', 'sorgente', 'destinazioni', 'stato']},
   analisi: {lbl: 'Analisi codice', ico: '🧭', nav: 'analisi', single: true, links: true, nodesc: true, nuova: 'Nuova analisi', code: 'Codice analizzato / stack trace',
     fields: [['bug', 'Bug / ticket', 'text', null, 'es. BUG-1234'], ['stato', 'Stato', 'sel', STATI_BUG], ['gravita', 'Gravità', 'sel', GRAV], ['data', 'Data analisi', 'date'],
       ['sintomo', 'Sintomo / descrizione del bug', 'area', null, '', 4], ['analisi', 'Analisi', 'area', null, 'Cosa è stato verificato, ipotesi, evidenze…', 10],
@@ -33,7 +38,7 @@ const OW = {
   mw: {list: () => state.middleware, assoc: () => state.assocMw, lbl: 'Middleware', sel: 'Seleziona middleware…', all: 'Tutti i middleware', name: id => nm('middleware', id)}
 };
 const ow = C => OW[C.owner || 'prod'];
-const fLabel = (t, k) => ((REPO[t].fields.find(f => f[0] === k)) || [k, k])[1];
+const fLabel = (t, k) => ((REPO[t].fields.find(f => f[0] === k)) || [k, k])[1].replace(/ \(dall'XML\)$/, '');
 const verNm = (W, pid, vid) => (((W.list().find(p => p.id === pid) || {versioni: []}).versioni.find(v => v.id === vid)) || {}).nome || '';
 const repoTipoLbl = t => t === 'query' ? 'Query' : (REPO[t] ? REPO[t].lbl : t);
 function repoGo(t){ ui.view = REPO[t].nav; if(REPO[t].nav === 'oggetti') ui.ogTab = t; }
@@ -53,6 +58,7 @@ function syncRepo(){
 }
 function saveRepo(asNew){
   syncRepo(); const d = ui.rdraft, o = d.o;
+  if(d.t === 'mirth' && !mirthBeforeSave(o)) return;
   if(!o.titolo.trim()){ toast('Il titolo è obbligatorio'); return; }
   o.aggiornata = Date.now();
   const prev = state.repo[d.t].find(x => x.id === o.id);
@@ -75,7 +81,7 @@ function filteredRepo(t){
   }).sort((a, b) => a.titolo.toLowerCase().localeCompare(b.titolo.toLowerCase()));
 }
 function repoRows(t){
-  const C = REPO[t], W = ow(C), rows = filteredRepo(t), n = 5 + C.cols.length + (C.db ? 1 : 0);
+  const C = REPO[t], W = ow(C), rows = filteredRepo(t), n = 5 + C.cols.length + (C.db ? 1 : 0) + (t === 'mirth' ? 1 : 0);
   if(!rows.length) return `<tr><td colspan="${n}" class="muted">Nessun elemento trovato.</td></tr>`;
   return rows.map(o => `<tr data-act="openr" data-t="${t}" data-id="${o.id}"><td><b>${esc(o.titolo)}</b>${t === 'stili' && svLatest(o) ? ` <span class="badge">v${svLatest(o).n}</span>` : ''}${o.autore ? ` <span class="badge bd-w">autore: ${esc(o.autore)}</span>` : ''}${!C.nodesc && o.descrizione ? `<br><span class="muted">${esc(o.descrizione)}</span>` : ''}</td>
     ${C.cols.map(k => `<td>${k === 'stato' && o[k] ? `<span class="badge ${o[k] === 'Risolto' || o[k] === 'Chiuso' || o[k] === 'Attivo' ? 'bd-ok' : 'bd-w'}">${esc(o[k])}</span>` : esc(o[k] || '')}</td>`).join('')}
@@ -83,7 +89,7 @@ function repoRows(t){
     ${C.single
       ? `<td>${esc(o.prodottoId ? modLbl(o.prodottoId) : '')}</td><td>${esc(o.clienteId ? nm('clienti', o.clienteId) : '')}</td><td>${esc(verNm(OW.prod, o.prodottoId, o.versioneId))}</td>`
       : `<td>${o.prodotti.map(x => `<span class="badge">${esc(W.name(x))}</span>`).join('')}</td><td>${[...new Set(o.clienti.map(x => x.c))].map(c => `<span class="badge">${esc(nm('clienti', c))}</span>`).join('')}</td><td>${o.versioni.map(x => `<span class="badge">${esc(verNm(W, x.p, x.v))}</span>`).join('')}</td>`}
-    <td>${fmt(o.aggiornata)}</td></tr>`).join('');
+    <td>${fmt(o.aggiornata)}</td>${t === 'mirth' ? `<td>${o.codice ? `<button class="sm" data-act="mirthdl" data-id="${o.id}" title="Scarica l'XML da reimportare in Mirth">⬇ XML</button>` : '<span class="muted">—</span>'}</td>` : ''}</tr>`).join('');
 }
 function ogTabs(){
   return `<div class="bar" style="margin:0 0 12px">${OG_TABS.map(k => `<button class="${ui.ogTab === k ? 'pri' : ''}" data-act="ogtab" data-t="${k}">${REPO[k].lbl} <span class="badge" style="margin:0 0 0 4px">${state.repo[k].length}</span></button>`).join('')}</div>`;
@@ -91,22 +97,23 @@ function ogTabs(){
 function viewRepList(t, tabs){
   const C = REPO[t], W = ow(C), f = ui.rfilters[t] || (ui.rfilters[t] = {text: '', prodotto: '', cliente: '', dbms: ''});
   const opt = (arr, sel, lab) => arr.map(x => `<option value="${x.id}" ${sel === x.id ? 'selected' : ''}>${esc(lab ? lab(x.id) : x.nome)}</option>`).join('');
-  const th = ['Titolo'].concat(C.cols.map(k => fLabel(t, k)), C.db ? ['DBMS'] : [], C.single ? ['Prodotto', 'Cliente', 'Versione'] : [W.lbl, 'Clienti', 'Versioni'], ['Aggiornato']);
+  const th = ['Titolo'].concat(C.cols.map(k => fLabel(t, k)), C.db ? ['DBMS'] : [], C.single ? ['Prodotto', 'Cliente', 'Versione'] : [W.lbl, 'Clienti', 'Versioni'], ['Aggiornato'], t === 'mirth' ? ['Export'] : []);
   return `<h2>${tabs ? 'Oggetti DB e applicativi' : C.lbl}</h2>${tabs ? ogTabs() : ''}
   <div class="row"><input data-rfilter="text" data-t="${t}" placeholder="Cerca in titolo, campi, codice, note…" value="${esc(f.text)}" style="flex:2">
   ${C.db ? `<select data-rfilter="dbms" data-t="${t}"><option value="">Tutti i DBMS</option>${opt(state.dbms, f.dbms)}</select>` : ''}
   <select data-rfilter="prodotto" data-t="${t}"><option value="">${W.all}</option>${opt(W.list(), f.prodotto, W.name)}</select>
   <select data-rfilter="cliente" data-t="${t}"><option value="">Tutti i clienti</option>${opt(state.clienti, f.cliente)}</select>
-  <button class="pri" data-act="newr" data-t="${t}">+ ${C.nuova}</button></div>
+  ${t === 'mirth' ? '<button data-act="mirthnewfile" title="Crea un nuovo elemento partendo da un file XML esportato da Mirth">📂 Importa XML…</button>' : ''}<button class="pri" data-act="newr" data-t="${t}">+ ${C.nuova}</button></div>
+  ${t === 'mirth' ? '<p class="muted" style="margin:0 0 10px">In Mirth Connect: Channels › Export Channel. Importa qui il file XML: viene conservato così com\'è e si riscarica con «⬇ XML» per reimportarlo (Channels › Import Channel).</p>' : ''}
   <div style="overflow:auto"><table><thead><tr>${th.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody class="click" id="rrows">${repoRows(t)}</tbody></table></div>`;
 }
 function viewRepDetail(){
   const d = ui.rdraft, o = d.o, t = d.t, C = REPO[t], W = ow(C);
   const fld = f => {
-    const [k, l, kind, opts, ph, rows] = f, v = o[k] || '';
+    const [k, l, kind, opts, ph, rows, ro] = f, v = o[k] || '';   // ro: campo in sola lettura (es. dati letti dall'XML di Mirth)
     const inp = kind === 'area' ? `<textarea name="${k}" rows="${rows || 3}" placeholder="${esc(ph || '')}">${esc(v)}</textarea>`
       : kind === 'sel' ? `<select name="${k}"><option value="">— non specificato —</option>${opts.map(x => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`
-      : `<input ${kind === 'date' ? 'type="date"' : ''} name="${k}" value="${esc(v)}" placeholder="${esc(ph || '')}">`;
+      : `<input ${kind === 'date' ? 'type="date"' : ''} name="${k}" value="${esc(v)}" placeholder="${esc(ph || '')}"${ro ? ' readonly tabindex="-1" style="background:var(--bg);color:var(--mut)"' : ''}>`;
     return `<div class="fld" ${kind === 'area' ? 'style="grid-column:1/-1"' : ''}><label>${l}</label>${inp}</div>`;
   };
   let assoc = '';
@@ -150,6 +157,7 @@ function viewRepDetail(){
   return `<div class="bar"><button data-act="rback">← ${C.lbl}</button><span class="sp"></span>${d.isNew ? '' : '<button class="dng" data-act="delr">Elimina</button>'}</div>
   <h2>${d.isNew ? C.nuova : esc(o.titolo || C.lbl)}${o.autore ? ` <span class="badge bd-w">autore: ${esc(o.autore)}</span>` : ''}</h2>
   ${t === 'stili' && !d.isNew && o.tipo !== 'CSS' ? '<div class="bar" style="margin:0 0 10px"><button type="button" data-act="h7from">🏥 Apri in HL7 Studio</button></div>' : ''}
+  ${t === 'mirth' ? mirthDetailBar(o) : ''}
   <form id="rform" onsubmit="return false">
   <div class="card">
     <div class="grid"><div class="fld" ${C.db ? '' : 'style="grid-column:1/-1"'}><label>Titolo / nome</label><input name="titolo" value="${esc(o.titolo)}" required></div>

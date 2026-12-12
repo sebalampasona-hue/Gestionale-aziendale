@@ -2,15 +2,24 @@
 /* ================= Rendering ================= */
 const NAV = [['#1','Repository DB'],['query','Query'],['procdb','Procedure DB'],['funcdb','Funzioni DB'],['trigdb','Trigger DB'],['intsql','intSQL'],['glossario','Glossario colonne'],
   ['#2','Repository applicativo'],['js','JavaScript'],['job','Job applicativi'],['analisi','Analisi codice'],['proc','Procedure'],['tf','Test funzionali e aggiornamenti'],
-  ['#3','Repository integrazioni'],['stili','Fogli di stile'],['canali','Canali'],['hl7','HL7 Studio'],
+  ['#3','Repository integrazioni'],['stili','Fogli di stile'],['canali','Canali'],['mirth','Export canali Mirth'],['hl7','HL7 Studio'],
   ['#4','Moduli, prodotti e clienti'],['moduli','Moduli'],['prodotti','Prodotti'],['versioni','Versioni prodotti'],['clienti','Clienti'],['assoc','Prodotti ↔ Clienti'],['config','Configurazioni'],
   ['#5','Middleware'],['middleware','Middleware e versioni'],['mwassoc','Middleware ↔ Clienti'],
   ['#6','Sistema'],['dbms','Tipologie DBMS'],['utenti','Utenti'],['log','Log di sistema'],['impo','Impostazioni e dati'],['unione','Unisci repository'],['manuale','Manuale utente']];
 /* v1.9.7: icone e sezioni comprimibili (preferenza salvata solo in questo browser) */
-const NAV_ICO = {unione:'🔀', manuale:'📖', hl7:'🏥', home:'🏠', query:'📚', procdb:'⚙️', funcdb:'ƒ', trigdb:'⚡', js:'📜', job:'⏱️', analisi:'🧭', proc:'📋', tf:'🧪', stili:'🎨', canali:'🔌',
+const NAV_ICO = {unione:'🔀', manuale:'📖', hl7:'🏥', home:'🏠', query:'📚', procdb:'⚙️', funcdb:'ƒ', trigdb:'⚡', js:'📜', job:'⏱️', analisi:'🧭', proc:'📋', tf:'🧪', stili:'🎨', canali:'🔌', mirth:'📤', glossario:'📘',
   moduli:'🧩', prodotti:'📦', versioni:'🏷️', clienti:'🏢', assoc:'🔗', config:'🛠️', middleware:'🛰️', mwassoc:'🔀', dbms:'🗄️', utenti:'👤', log:'🧾', intsql:'🔍', impo:'💾'};
 const NAV_GRP_ICO = {'#1':'🗃️', '#2':'💻', '#3':'🌐', '#4':'🗂️', '#5':'📡', '#6':'🔧'};
 const NAV_LS = 'repoQuerySQL.navClosed';
+/* v1.21: barra laterale richiudibile (solo icone). Preferenza salvata solo in questo browser. Scorciatoia: Ctrl+\\ */
+const NAV_MIN_LS = 'repoQuerySQL.navMin';
+let navMin = false;
+try{ navMin = localStorage.getItem(NAV_MIN_LS) === '1'; }catch(e){}
+function toggleNavMin(v){
+  navMin = v === undefined ? !navMin : !!v;
+  try{ localStorage.setItem(NAV_MIN_LS, navMin ? '1' : '0'); }catch(e){}
+  $('#app').classList.toggle('navmin', navMin); renderNav();
+}
 const NAV_GROUPS = NAV.reduce((g, [k, l]) => { if(k[0] === '#') g.push({id:k, lbl:l, items:[]}); else if(g.length) g[g.length - 1].items.push([k, l]); return g; }, []);
 let navClosed = new Set(), navCur = null;
 try{ navClosed = new Set(JSON.parse(localStorage.getItem(NAV_LS)) || []); }catch(e){}
@@ -24,10 +33,11 @@ function renderNav(){
     const g = NAV_GROUPS.find(x => x.items.some(i => i[0] === cur));
     if(g && navClosed.delete(g.id)) saveNav();
   }
-  const item = (k, l) => `<button class="navi ${cur === k ? 'on' : ''}" data-act="nav" data-v="${k}"${cur === k ? ' aria-current="page"' : ''}><span class="navico" aria-hidden="true">${NAV_ICO[k] || '•'}</span><span>${l}</span></button>`;
-  $('#nav').innerHTML = '<h1>Repository Personale</h1>' + item('home', 'Home')
+  const item = (k, l) => `<button class="navi ${cur === k ? 'on' : ''}" data-act="nav" data-v="${k}"${navMin ? ` title="${esc(l)}"` : ''}${cur === k ? ' aria-current="page"' : ''}><span class="navico" aria-hidden="true">${NAV_ICO[k] || '•'}</span><span>${l}</span></button>`;
+  const tog = `<button class="navtog" data-act="navmin" title="${navMin ? 'Apri la barra laterale' : 'Richiudi la barra laterale'} (Ctrl+\\)" aria-label="${navMin ? 'Apri la barra laterale' : 'Richiudi la barra laterale'}" aria-expanded="${!navMin}">${navMin ? '»' : '«'}</button>`;
+  $('#nav').innerHTML = `<div class="navhead"><h1>Repository Personale</h1>${tog}</div>` + item('home', 'Home')
     + NAV_GROUPS.map(g => { const open = !navClosed.has(g.id), has = g.items.some(i => i[0] === cur);
-      return `<button class="navgrp ${has && !open ? 'has-on' : ''}" data-act="navgrp" data-g="${g.id}" aria-expanded="${open}"><span class="navico" aria-hidden="true">${NAV_GRP_ICO[g.id] || '•'}</span><span class="navlbl">${g.lbl}</span><span class="navchev" aria-hidden="true">▾</span></button><div class="navsec" data-sec="${g.id}" ${open ? '' : 'hidden'}>${g.items.map(i => item(i[0], i[1])).join('')}</div>`; }).join('')
+      return `<button class="navgrp ${has && !open ? 'has-on' : ''}" data-act="navgrp" data-g="${g.id}" aria-expanded="${open}"${navMin ? ` title="${esc(g.lbl)}"` : ''}><span class="navico" aria-hidden="true">${NAV_GRP_ICO[g.id] || '•'}</span><span class="navlbl">${g.lbl}</span><span class="navchev" aria-hidden="true">▾</span></button><div class="navsec" data-sec="${g.id}" ${open ? '' : 'hidden'}>${g.items.map(i => item(i[0], i[1])).join('')}</div>`; }).join('')
     + `<div class="navfoot"><div class="navtools" style="margin:0 0 6px"><button data-act="navall" data-v="1">Espandi tutto</button><button data-act="navall" data-v="0">Comprimi tutto</button></div><button class="navi" data-act="theme" title="Cambia tema (Ctrl+Shift+T)"><span class="navico" aria-hidden="true">🌓</span><span>Cambia tema</span></button><button class="navi" data-act="nav" data-v="utenti" title="Utente attivo per i log applicativi"><span class="navico" aria-hidden="true">👤</span><span>${actorName() ? esc(actorName()) : '<span class="muted">Nessun utente attivo</span>'}</span></button></div>`;
 }
 function render(){
@@ -35,6 +45,7 @@ function render(){
   if(ui.intModal && ui.view !== 'detail') closeIntModal();
   if(ui.cenModal && ui.view !== 'clienti') cenClose();
   $('#app').classList.toggle('home', ui.view === 'home');
+  $('#app').classList.toggle('navmin', navMin);
   renderNav();
   const views = {unione:viewUnione, home:viewHome, versioni:viewVersioni, query:viewList, detail:viewDetail, clienti:viewClienti, prodotti:viewProdotti, moduli:viewModuli, middleware:viewMiddleware, mwassoc:viewMwAssoc, dbms:viewDbms, assoc:viewAssoc, config:viewConfig, proc:viewProcList, procdetail:viewProcDetail, impo:viewImpo, intsql:viewIntSQL, glossario:viewGlossario, utenti:viewUtenti, log:viewLog, rdetail:viewRepDetail, tf:viewTf, tfdetail:viewTfDetail, hl7:viewHl7, manuale:viewManuale};
   REPO_KEYS.forEach(k => { views[k] = () => viewRepList(k); });
@@ -61,7 +72,8 @@ const HOME = [
   ['Repository integrazioni', 'g-int', [
     ['hl7','🏥','HL7 Transformation Studio','Editor XSLT per messaggi HL7, prova e salvataggio nei fogli di stile', () => state.repo.stili.filter(o => o.autore === 'HL7 Studio').length],
     ['stili','🎨','Fogli di stile','XSL / CSS associati a middleware, clienti e versioni', () => state.repo.stili.length],
-    ['canali','🔌','Canali','Canali dei middleware con script e trasformazioni', () => state.repo.canali.length]]],
+    ['canali','🔌','Canali','Canali dei middleware con script e trasformazioni', () => state.repo.canali.length],
+    ['mirth','📤','Export canali Mirth','File XML esportati da Mirth Connect: archiviali e riscaricali per reimportarli', () => state.repo.mirth.length]]],
   ['Moduli, prodotti e clienti', 'g-ana', [
     ['moduli','🧩','Moduli','Ogni modulo con i suoi prodotti collegati e phase out', () => state.anaProd.filter(a => !a.sistema).length],
     ['prodotti','📦','Prodotti','Anagrafica dei prodotti, versioni e modulo di appartenenza', () => state.prodotti.length],

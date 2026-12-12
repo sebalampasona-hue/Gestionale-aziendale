@@ -22,7 +22,7 @@ Al primo avvio di ogni utente Flyway crea il database in `~/.repository` con tut
 Console SQL integrata (disattivata di default: avvia con la variabile d'ambiente `H2_CONSOLE=true`): http://localhost:8090/h2-console — JDBC URL `jdbc:h2:file:~/.repository/repository`, utente `sa`, password vuota.
 
 Tabelle (schema in `db/migration/V2__schema_relazionale.sql`): cliente, prodotto (+prodotto_versione), modulo, dbms,
-assoc_prodotto_cliente, query (+query_revisione), procedura, repo_oggetto (tipo = procdb, funcdb, trigdb, stili, js, job, analisi, canali),
+assoc_prodotto_cliente, query (+query_revisione), procedura, repo_oggetto (tipo = procdb, funcdb, trigdb, stili, js, job, analisi, canali, mirth),
 middleware (+middleware_versione), assoc_middleware, utente, attivita, falso_allarme, glossario, assoc_vista, test_report, test_template,
 `legame` (relazioni query/procedure/oggetti ↔ prodotti/clienti/versioni) e `kv_state` (meta, settings, ecc.).
 
@@ -78,3 +78,9 @@ Il messaggio di prova può essere HL7 v2 (pipe, deve iniziare con `MSH`) o XML: 
 Il pipe viene convertito in XML stile Mirth (`er7ToXml`) prima dell'XSLT; l'XML è usato così com'è. Il risultato appare nelle schede
 Risultato / HL7 (pipe, solo se la radice è `HL7Message`) / Anteprima HTML / XML in ingresso. «⇄ Converti» trasforma il riquadro pipe ⇄ XML,
 «⬇ Scarica» salva la scheda visibile.
+
+## Novità v1.21
+- **HL7 Studio › Convertitore pipe ⇄ XML**: scheda separata dal transformer (`h7ConvHtml`/`h7ConvTo` in `js/hl7/`), usa `er7ToXml`/`xmlToEr7` senza motore XSLT.
+- **Barra laterale richiudibile**: pulsante «« / »» o Ctrl+\\ (`toggleNavMin` in `js/ui/render.js`, classe `#app.navmin`, preferenza in localStorage `repoQuerySQL.navMin`).
+- **Repository integrazioni › Export canali Mirth**: nuova collezione `repo.mirth` (tabella `repo_oggetto`, `tipo = mirth`, nessuna migrazione necessaria).
+  L'XML esportato da Mirth è conservato intatto in `payload.codice` e si riscarica da elenco o scheda (`js/repo/mirth.js`). Registrata in `REPO_KEYS` (`js/core/utils.js`) e in `Tables.java`.
